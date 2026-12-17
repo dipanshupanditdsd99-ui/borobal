@@ -1,0 +1,18 @@
+{
+  "name": "borobal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BOROBAL — a crew profile website with a 3D fire homepage and a shared memories timeline.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "open": "start http://localhost:5173"
+  },
+  "keywords": [
+    "borobal",
+    "friends",
+    "portfolio",
+    "vanilla-js"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,15 @@
+# dependencies
+node_modules/
+
+# logs & temp
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# local scratch
+.tmp/
+*.tmp
+
+# NOTE: uploads/ and data/media.json ARE committed on purpose,
+# so the shared memories wall shows up on the live site.
