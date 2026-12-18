@@ -47,7 +47,7 @@
 
   /* 'supabase' mode means: never touch the local server */
   function localEnabled() {
-    return cfg.mode !== 'supabase';
+    return cfg.mode !== 'supabase' && !onStaticHost();
   }
 
   function safeName(name) {
@@ -80,7 +80,9 @@
   function localList() {
     /* On a static host there is no /api/media at all — don't even ask,
        it just produces a 404 in the console for every visitor. */
-    if (cfg.mode === 'none') return Promise.reject(new Error('local disabled'));
+    if (cfg.mode === 'none' || onStaticHost()) {
+      return Promise.reject(new Error('local api not available here'));
+    }
     return fetch('api/media', { cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) throw new Error('local api ' + r.status);
@@ -92,6 +94,14 @@
         if (!Array.isArray(list)) throw new Error('bad list');
         return list;
       });
+  }
+
+  /* GitHub Pages (and most static hosts) can't run server.js — there is no
+     upload API to talk to, so skip it entirely and go straight to Supabase. */
+  function onStaticHost() {
+    var host = String(window.location.hostname || '');
+    return /\.github\.io$/i.test(host) || /^(www\.)?netlify\.app$/i.test(host) ||
+           /\.vercel\.app$/i.test(host) || /\.pages\.dev$/i.test(host);
   }
 
   /* files committed to the repo — always available, even on static hosting */
@@ -134,7 +144,7 @@
      ------------------------------------------------------------------ */
   function localUpload(file, meta) {
     return new Promise(function (resolve) {
-      if (cfg.mode === 'none') {
+      if (cfg.mode === 'none' || onStaticHost()) {
         return resolve({ ok: false, item: null, error: 'Local uploads are disabled.' });
       }
       var params = new URLSearchParams();
