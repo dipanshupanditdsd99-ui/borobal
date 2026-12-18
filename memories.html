@@ -74,9 +74,11 @@
       <h2 class="mem-upload__title">Add to the wall</h2>
       <p class="mem-upload__sub">Anyone with the link can add photos or videos. Keep it decent, keep it us.</p>
       <p class="mem-note mem-note--warn" id="mem-offline" hidden>
-        This is the hosted copy — uploading needs the local server.
-        Clone the repo, run <code>npm start</code>, and add memories from
-        <code>http://localhost:5173/memories.html</code>.
+        This is the hosted copy and no upload backend is connected yet, so
+        uploading is switched off. You can still browse everything below.
+        <br /><br />
+        To switch uploads on for everyone, the site owner connects a free
+        Supabase project — see <code>supabase/SETUP.md</code> in the repo.
       </p>
     </div>
 
@@ -154,6 +156,8 @@
 <script src="js/photos.js"></script>
 <script src="js/fire.js"></script>
 <script src="js/main.js"></script>
+<script src="js/backend.config.js"></script>
+<script src="js/backend.js"></script>
 <script src="js/memories.js"></script>
 </body>
 </html>

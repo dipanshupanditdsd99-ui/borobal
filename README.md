@@ -42,6 +42,24 @@ On the hosted copy the **upload panel is hidden** — GitHub Pages cannot run
 `server.js`. To add memories: clone the repo, run `npm start` locally, upload,
 then `git add uploads data/media.json && git commit -m "new memories" && git push`.
 
+### Want uploads on the live site too?
+
+Connect a free [Supabase](https://supabase.com) project — about 5 minutes,
+one time. Then **anyone with the link** can add memories straight to the
+public site, no local server involved.
+
+**Full walkthrough: [`supabase/SETUP.md`](supabase/SETUP.md)**
+
+Short version:
+
+1. Create a free project at supabase.com (sign in with GitHub)
+2. Run [`supabase/schema.sql`](supabase/schema.sql) in the SQL editor
+3. Copy your **Project URL** and the **anon public** key
+4. Paste them into `js/backend.config.js` → commit → push
+
+The `anon` key is safe to publish — every action it can perform is already
+allowed by the policies in the SQL file.
+
 ## Make changes later
 
 * **Online:** open the repo on GitHub → edit `js/data.js` → *Commit changes* → the
@@ -57,9 +75,22 @@ everything is lined up along the crew's own timeline.
 * Drop files on the panel (or click it to browse) — JPG, PNG, WEBP, GIF, AVIF, MP4, WEBM, MOV
 * Pick a **crew member** → pick the **moment** from that person's timeline → the **date**
   fills itself in
-* Files are stored in `uploads/`, the index in `data/media.json`
-* Limits: 20 MB per image, 150 MB per video
 * The homepage shows the latest few memories as a teaser
+
+### Where the files live
+
+`js/backend.js` picks a backend automatically:
+
+| Backend | When | Uploads work? | Files stored in |
+|---|---|---|---|
+| **local** | you're running `npm start` | ✅ | `uploads/` + `data/media.json` |
+| **remote** | Supabase is configured | ✅ | Supabase Storage + `public.memories` |
+| **static** | hosted, no backend | ❌ (panel hidden) | `data/media.json` only |
+
+The wall always shows the union of Supabase memories and the ones committed in
+`data/media.json`, so nothing ever disappears.
+
+Limits: 20 MB per image, 150 MB per video (local server); 50 MB per file (Supabase free tier).
 
 ## Add your friends' information
 

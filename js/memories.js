@@ -212,26 +212,19 @@
   }
 
   function uploadOne(file) {
-    return new Promise(function (resolve) {
-      var params = new URLSearchParams();
-      params.set('name', file.name);
-      params.set('caption', (el('mem-caption') && el('mem-caption').value) || '');
-      params.set('author', (el('mem-author') && el('mem-author').value) || '');
-      params.set('member', (el('mem-member') && el('mem-member').value) || '');
-      params.set('event', (el('mem-event') && el('mem-event').value) || '');
-      params.set('date', (el('mem-date') && el('mem-date').value) || '');
+    var meta = {
+      caption: (el('mem-caption') && el('mem-caption').value) || '',
+      author: (el('mem-author') && el('mem-author').value) || '',
+      member: (el('mem-member') && el('mem-member').value) || '',
+      event: (el('mem-event') && el('mem-event').value) || '',
+      date: (el('mem-date') && el('mem-date').value) || ''
+    };
 
-      var xhr = new XMLHttpRequest();
-      xhr.open('POST', 'api/upload?' + params.toString());
-      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    var backend = window.BORBAL_BACKEND;
+    if (!backend) return Promise.resolve({ ok: false, error: 'Storage backend missing.' });
 
-      xhr.onload = function () {
-        var body = {};
-        try { body = JSON.parse(xhr.responseText); } catch (e) {}
-        resolve({ ok: xhr.status >= 200 && xhr.status < 300, body: body });
-      };
-      xhr.onerror = function () { resolve({ ok: false, body: { error: 'Network error' } }); };
-      xhr.send(file);
+    return backend.upload(file, meta).then(function (res) {
+      return { ok: !!res.ok, error: res.error || '' };
     });
   }
 
@@ -243,9 +236,13 @@
     renderQueue();
 
     var failed = 0;
+    var lastError = '';
     for (var i = 0; i < state.files.length; i++) {
       var res = await uploadOne(state.files[i]);
-      if (!res.ok) failed++;
+      if (!res.ok) {
+        failed++;
+        if (res.error) lastError = res.error;
+      }
     }
 
     state.uploading = false;
@@ -254,9 +251,12 @@
 
     var note = el('mem-note');
     if (note) {
-      note.textContent = failed
-        ? failed + ' upload(s) failed — check the file type and size.'
-        : 'Uploaded. The wall just got brighter.';
+      if (failed) {
+        note.textContent = failed + ' upload(s) failed — ' +
+          (lastError || 'check the file type and size.');
+      } else {
+        note.textContent = 'Uploaded. The wall just got brighter.';
+      }
     }
 
     loadMedia();
@@ -374,13 +374,16 @@
   }
 
   function loadMedia() {
-    return fetch('api/media', { cache: 'no-store' })
-      .then(function (r) {
-        if (!r.ok) throw new Error('no api');
-        var type = r.headers.get('content-type') || '';
-        if (type.indexOf('json') === -1) throw new Error('no api');
-        return r.json();
-      })
+    var backend = window.BORBAL_BACKEND;
+    if (!backend) {
+      state.media = [];
+      setHostedMode();
+      renderWall();
+      renderTeaser();
+      return Promise.resolve([]);
+    }
+
+    return backend.list()
       .then(function (list) {
         state.media = Array.isArray(list) ? list : [];
         renderWall();
@@ -388,9 +391,7 @@
         return state.media;
       })
       .catch(function () {
-        // hosted on GitHub Pages (static) -> no upload API, browse only
         state.media = [];
-        state.hosted = true;
         setHostedMode();
         renderWall();
         renderTeaser();
@@ -398,7 +399,7 @@
       });
   }
 
-  /* static hosting (GitHub Pages) has no /api/upload -> explain it */
+  /* no upload backend reachable -> explain what still works */
   function setHostedMode() {
     var form = el('mem-form');
     if (form) form.hidden = true;
@@ -406,7 +407,22 @@
     if (note) note.hidden = false;
     var hint = el('mem-hint');
     if (hint) {
-      hint.textContent = 'You are browsing the hosted copy — uploads are off here.';
+      hint.textContent = 'You are browsing the hosted copy — uploading is off here.';
+    }
+  }
+
+  /* tell the visitor where their upload went (local server vs remote) */
+  function describeBackend() {
+    var backend = window.BORBAL_BACKEND;
+    if (!backend) return;
+    var hint = el('mem-hint');
+    if (!hint) return;
+
+    var mode = backend.mode();
+    if (mode === 'local') {
+      hint.textContent = 'Sorted by the crew\'s own history — oldest first. Uploads go to this computer\'s server.';
+    } else if (mode === 'remote') {
+      hint.textContent = 'Sorted by the crew\'s own history — oldest first. Uploads go straight to the live wall.';
     }
   }
 
@@ -437,7 +453,7 @@
     wireUploader();
     wireTimelineSelects();
     renderQueue();
-    loadMedia();
+    loadMedia().then(describeBackend);
     window.BORBAL_UI.reveal();
   });
 })();
