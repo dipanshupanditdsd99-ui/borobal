@@ -392,7 +392,6 @@
       })
       .catch(function () {
         state.media = [];
-        setHostedMode();
         renderWall();
         renderTeaser();
         return [];
@@ -419,6 +418,13 @@
     if (!hint) return;
 
     var mode = backend.mode();
+
+    /* static hosting with no upload backend -> hide the panel and say why */
+    if (mode === 'static' && !backend.canUpload()) {
+      setHostedMode();
+      return;
+    }
+
     if (mode === 'local') {
       hint.textContent = 'Sorted by the crew\'s own history — oldest first. Uploads go to this computer\'s server.';
     } else if (mode === 'remote') {

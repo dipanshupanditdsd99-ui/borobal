@@ -78,6 +78,9 @@
      READ — the list of memories
      ------------------------------------------------------------------ */
   function localList() {
+    /* On a static host there is no /api/media at all — don't even ask,
+       it just produces a 404 in the console for every visitor. */
+    if (cfg.mode === 'none') return Promise.reject(new Error('local disabled'));
     return fetch('api/media', { cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) throw new Error('local api ' + r.status);
@@ -131,6 +134,9 @@
      ------------------------------------------------------------------ */
   function localUpload(file, meta) {
     return new Promise(function (resolve) {
+      if (cfg.mode === 'none') {
+        return resolve({ ok: false, item: null, error: 'Local uploads are disabled.' });
+      }
       var params = new URLSearchParams();
       params.set('name', file.name);
       params.set('caption', meta.caption || '');
