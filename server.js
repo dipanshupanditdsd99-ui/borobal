@@ -226,7 +226,9 @@ const server = http.createServer((req, res) => {
   if (pathname.endsWith('/')) pathname += 'index.html';
 
   /* JSON list of photos found in assets/photos — lets the site auto-detect
-     real photos without you editing any code (see js/photos.js). */
+     real photos without you editing any code (see js/photos.js).
+     Also mirrors the list into assets/photos/photos.json so static hosts
+     (GitHub Pages) can auto-detect photos too. */
   if (pathname === '/api/photos' || pathname === '/assets/photos/photos.json') {
     fs.readdir(PHOTOS_DIR, (err, entries) => {
       const list = err
@@ -237,6 +239,16 @@ const server = http.createServer((req, res) => {
         'Cache-Control': 'no-cache'
       });
       res.end(JSON.stringify(list));
+
+      /* keep the static mirror fresh (best effort) */
+      if (pathname === '/api/photos') {
+        fs.writeFile(
+          path.join(PHOTOS_DIR, 'photos.json'),
+          JSON.stringify(list, null, 2),
+          'utf8',
+          () => {}
+        );
+      }
     });
     return;
   }

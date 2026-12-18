@@ -32,8 +32,13 @@ Tips
 * Use lowercase file names to match exactly.
 * If a photo is missing, the site shows a nice gradient avatar with
   the friend's initials instead — nothing breaks.
-* Photo auto-detection needs the Node server (`npm start`). It reads the
-  folder listing from /api/photos.
+* Photo auto-detection works on the live site too. The server refreshes
+  photos.json (the file listing) every time it starts serving /api/photos,
+  so after dropping photos in, commit that file as well:
+
+      git add assets/photos && git commit -m "new photos" && git push
+
+  Or just run `npm start` once locally and push the updated photos.json.
 
 If you prefer setting paths by hand, edit js/data.js instead:
 

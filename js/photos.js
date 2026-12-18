@@ -34,10 +34,20 @@
       .replace(/^-+|-+$/g, '');
   }
 
+  function onStaticHost() {
+    var host = String(window.location.hostname || '');
+    return /\.github\.io$/i.test(host) || /^(www\.)?netlify\.app$/i.test(host) ||
+           /\.vercel\.app$/i.test(host) || /\.pages\.dev$/i.test(host);
+  }
+
   /* one request per page load */
   function load() {
     if (loading) return loading;
-    loading = fetch('api/photos', { cache: 'no-store' })
+
+    /* static hosting has no /api/photos — read the committed list instead */
+    var src = onStaticHost() ? 'assets/photos/photos.json' : 'api/photos';
+
+    loading = fetch(src, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (list) {
         files = (Array.isArray(list) ? list : []).filter(function (f) {
@@ -46,6 +56,16 @@
         return files;
       })
       .catch(function () {
+        /* try the static list as a second chance */
+        if (src === 'api/photos') {
+          return fetch('assets/photos/photos.json', { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : []; })
+            .then(function (list) {
+              files = (Array.isArray(list) ? list : []).filter(function (f) { return IMG_RE.test(f); });
+              return files;
+            })
+            .catch(function () { files = []; return files; });
+        }
         files = [];
         return files;
       });
